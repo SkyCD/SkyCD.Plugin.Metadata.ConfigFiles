@@ -1,3 +1,3 @@
 using SkyCD.SDK.Lifecycle;
 
-[assembly: PluginId("SkyCD.Plugin.YamlToml")]
+[assembly: PluginId("SkyCD.Plugin.Metadata.ConfigFiles")]
