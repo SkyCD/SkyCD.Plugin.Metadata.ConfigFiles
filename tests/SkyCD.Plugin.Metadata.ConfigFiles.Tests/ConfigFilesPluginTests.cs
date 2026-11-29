@@ -185,7 +185,11 @@ public sealed class ConfigFilesPluginTests
     [Fact]
     public void AssemblyDiscovery_FindsBothCapabilities()
     {
-        var plugin = PluginAssemblyMetadata.Inspect(typeof(ConfigFilesMetadataPlugin).Assembly);
+        var assembly = typeof(ConfigFilesMetadataPlugin).Assembly;
+        var plugin = PluginAssemblyMetadata.Inspect(assembly);
+        var id = Assert.Single(assembly.GetCustomAttributesData(),
+            attribute => attribute.AttributeType == typeof(SkyCD.SDK.Lifecycle.PluginIdAttribute));
+        Assert.Equal(assembly.GetName().Name, Assert.Single(id.ConstructorArguments).Value);
 
         Assert.Contains(typeof(ConfigFilesMetadataPlugin), plugin.CapabilityTypes);
         Assert.Contains(typeof(ConfigFilesPreviewPlugin), plugin.CapabilityTypes);
