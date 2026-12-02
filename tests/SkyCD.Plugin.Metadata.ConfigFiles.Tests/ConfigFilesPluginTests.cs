@@ -231,6 +231,32 @@ public sealed class ConfigFilesPluginTests
         Assert.DoesNotContain(values, value => value.Text?.Contains("private-value", StringComparison.Ordinal) == true);
     }
 
+    [Theory]
+    [InlineData(".jsonc", null, "{ // line comment\n \"url\": \"https://example.invalid/path\", /* block comment */ \"note\": \"literal /* text */\" }", 2, 2)]
+    [InlineData(".json", "application/jsonc", "\uFEFF{ // editor comment\n \"editor.tabSize\": 4, }", 1, 1)]
+    [InlineData(".jsonc", null, "/* before */{\"nested\": [1, /* one\nblock */ 2]} // after", 1, 3)]
+    [InlineData(".jsonc", null, "{\"note\": \"escaped quote \\\" // still in string\"}", 1, 0)]
+    public async Task JsoncMetadataCountsCommentTokens(string extension, string? contentType, string content, int keyCount, int commentCount)
+    {
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var item = new MediaItem(extension, contentType, bytes.Length);
+        var result = await new ConfigFilesMetadataPlugin().ExtractAsync(
+            item, new ByteArrayMediaSource(bytes), null, CancellationToken.None);
+
+        Assert.True(Bool(result.Values, ConfigFilesSchema.Valid));
+        Assert.Equal("jsonc", Text(result.Values, ConfigFilesSchema.Format));
+        Assert.Equal(keyCount, Integer(result.Values, ConfigFilesSchema.KeyCount));
+        Assert.Equal(commentCount, Integer(result.Values, ConfigFilesSchema.CommentCount));
+    }
+
+    [Fact]
+    public async Task StrictJsonStillRejectsComments()
+    {
+        var values = await ExtractAsync(".json", "{ /* comment */ \"key\": true }");
+
+        Assert.False(Bool(values, ConfigFilesSchema.Valid));
+    }
+
     private static async Task<System.Collections.Generic.IReadOnlyList<MediaMetadataValue>> ExtractAsync(
         string extension, string text)
     {
