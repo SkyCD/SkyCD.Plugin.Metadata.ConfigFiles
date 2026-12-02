@@ -32,6 +32,7 @@ internal sealed class JsonFormatReader(bool allowComments = false) : IConfigForm
                 Format = Format,
                 Valid = true,
                 ByteLength = bytes.LongLength,
+                CommentCount = allowComments ? CountComments(source.Span, cancellationToken) : 0,
                 KeyCount = root.ValueKind == JsonValueKind.Object ? root.EnumerateObject().Count() : 0,
                 TopLevelKeys = root.ValueKind == JsonValueKind.Object
                     ? root.EnumerateObject().Take(options.MaxTopLevelNames).Select(property => property.Name).ToArray()
@@ -44,5 +45,25 @@ internal sealed class JsonFormatReader(bool allowComments = false) : IConfigForm
                 (int)(exception.LineNumber.GetValueOrDefault() + 1),
                 (int)(exception.BytePositionInLine.GetValueOrDefault() + 1));
         }
+    }
+
+    private static int CountComments(ReadOnlySpan<byte> source, CancellationToken cancellationToken)
+    {
+        var reader = new Utf8JsonReader(source, new JsonReaderOptions
+        {
+            CommentHandling = JsonCommentHandling.Allow,
+            AllowTrailingCommas = true
+        });
+        var count = 0;
+        while (reader.Read())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (reader.TokenType == JsonTokenType.Comment)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 }
