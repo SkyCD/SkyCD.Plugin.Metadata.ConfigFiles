@@ -123,6 +123,15 @@
         "resolved": "3.119.4",
         "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
       },
+      "SkyCD.Plugin.Imaging": {
+        "type": "Transitive",
+        "resolved": "0.1.0",
+        "contentHash": "6bt8Zyo+as0QQdAIx0uFrkKr+qP2O5h5x1HHgUyYEylr6abiWjP7AyUDeKQ/syJ1pOZgHjLojaTrNkV+r82o1g==",
+        "dependencies": {
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4"
+        }
+      },
       "xunit.abstractions": {
         "type": "Transitive",
         "resolved": "2.0.3",
@@ -169,10 +178,9 @@
           "Kajabity.Tools.Java": "[0.4.0, )",
           "OfficeIMO.Toml": "[3.6.2, )",
           "OfficeIMO.Yaml": "[3.6.2, )",
-          "SkiaSharp": "[3.119.4, )",
-          "SkiaSharp.NativeAssets.Linux": "[3.119.4, )",
           "SkiaSharp.NativeAssets.Win32": "[3.119.4, )",
           "SkiaSharp.NativeAssets.macOS": "[3.119.4, )",
+          "SkyCD.Plugin.Imaging": "[0.1.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.43, 3.0.0-alpha.43]",
           "ini-parser-netstandard": "[2.5.3, )"
         }
