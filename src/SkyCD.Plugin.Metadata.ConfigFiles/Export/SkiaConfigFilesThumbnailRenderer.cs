@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkiaSharp;
+using SkyCD.Plugin.Imaging;
 using SkyCD.Plugin.Metadata.ConfigFiles.Models;
-using SkyCD.Plugin.Preview.Export;
 
 namespace SkyCD.Plugin.Metadata.ConfigFiles.Export;
 
@@ -44,20 +43,16 @@ public sealed class SkiaConfigFilesThumbnailRenderer : IConfigFilesThumbnailRend
         int maxDimension,
         CancellationToken cancellationToken)
     {
-        using var page = SkiaPageRenderer.TryCreate(maxDimension, beginAtMargin: true);
+        using var page = DocumentThumbnailRenderer.TryCreate(maxDimension, beginAtMargin: true);
         if (page is null)
         {
             return null;
         }
 
-        var regular = page.GetFont(SKFontStyle.Normal);
-        var bold = page.GetFont(SKFontStyle.Bold);
-        var italic = page.GetFont(SKFontStyle.Italic);
-
         foreach (var line in lines)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            page.AdvanceLine(page.LineHeight);
+            page.AdvanceLine();
             if (page.IsFinished)
             {
                 break;
@@ -65,30 +60,16 @@ public sealed class SkiaConfigFilesThumbnailRenderer : IConfigFilesThumbnailRend
 
             foreach (var span in line.Spans)
             {
-                var font = span.Kind switch
+                var style = span.Kind switch
                 {
-                    ConfigFilesSpanKind.Key => bold,
-                    ConfigFilesSpanKind.Comment => italic,
-                    _ => regular
+                    ConfigFilesSpanKind.Key => DocumentTextStyle.Bold,
+                    ConfigFilesSpanKind.Comment => DocumentTextStyle.Italic,
+                    _ => DocumentTextStyle.Regular
                 };
 
-                foreach (var token in SkiaPageText.TokenizePreservingNewlines(span.Text))
+                if (!page.TryDrawText(span.Text, style, cancellationToken: cancellationToken))
                 {
-                    if (token.Contains('\n'))
-                    {
-                        page.AdvanceLine(page.LineHeight);
-                        if (page.IsFinished)
-                        {
-                            return page.EncodePng();
-                        }
-
-                        continue;
-                    }
-
-                    if (!page.TryDrawToken(font, token, wrapLineHeight: page.LineHeight))
-                    {
-                        return page.EncodePng();
-                    }
+                    return page.EncodePng();
                 }
             }
         }
