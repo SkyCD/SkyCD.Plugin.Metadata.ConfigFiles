@@ -19,21 +19,12 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => ConfigFilesDocumentReader.Resolve(input, properties) is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private readonly ConfigFilesPluginOptions options;
 
@@ -50,24 +41,20 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(ConfigFilesDocumentReader.Extensions, ConfigFilesDocumentReader.MediaTypes, ConfigFilesSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
         cancellationToken.ThrowIfCancellationRequested();
-        var reader = ConfigFilesDocumentReader.Resolve(item);
+        var reader = ConfigFilesDocumentReader.Resolve(input, properties);
         if (reader is null)
         {
-            return new MediaExtractionResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         var bytes = await ConfigFilesSourceReader
-            .ReadAsync(item, source, options.MaxSourceBytes, cancellationToken)
+            .ReadAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
-        progress?.Report(new MediaProgress(0.4));
+        input.Progress?.Report(new MediaProgress(0.4));
 
         var facts = bytes.Length == 0
             ? new ConfigFilesFacts
@@ -80,81 +67,62 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
             : reader.Read(bytes, options, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(ToValues(facts));
+        input.Progress?.Report(new MediaProgress(1));
+        WriteProperties(properties, facts);
+        return MetadataGatheringResult.Success(SourceId);
     }
 
-    private List<MediaMetadataValue> ToValues(ConfigFilesFacts facts)
+    private void WriteProperties(IDictionary<string, object> properties, ConfigFilesFacts facts)
     {
-        var values = new List<MediaMetadataValue>
-        {
-            new(ConfigFilesSchema.Format, MediaMetadataType.Text, Text: facts.Format),
-            new(ConfigFilesSchema.Valid, MediaMetadataType.Boolean, Boolean: facts.Valid),
-            new(ConfigFilesSchema.ByteLength, MediaMetadataType.Integer, Integer: facts.ByteLength)
-        };
+        properties[ConfigFilesSchema.Format] = facts.Format;
+        properties[ConfigFilesSchema.Valid] = facts.Valid;
+        properties[ConfigFilesSchema.ByteLength] = facts.ByteLength;
 
         if (!facts.Valid)
         {
-            AddText(values, ConfigFilesSchema.ErrorCode, facts.ErrorCode);
-            AddInteger(values, ConfigFilesSchema.ErrorLine, facts.ErrorLine);
-            AddInteger(values, ConfigFilesSchema.ErrorColumn, facts.ErrorColumn);
-            return values;
+            AddText(properties, ConfigFilesSchema.ErrorCode, facts.ErrorCode);
+            AddInteger(properties, ConfigFilesSchema.ErrorLine, facts.ErrorLine);
+            AddInteger(properties, ConfigFilesSchema.ErrorColumn, facts.ErrorColumn);
+            return;
         }
 
         if (facts.Format == "toml")
         {
-            values.Add(new MediaMetadataValue(ConfigFilesSchema.TableCount, MediaMetadataType.Integer,
-                Integer: facts.TableCount));
-            values.Add(new MediaMetadataValue(ConfigFilesSchema.ArrayOfTablesCount, MediaMetadataType.Integer,
-                Integer: facts.ArrayOfTablesCount));
-            values.Add(new MediaMetadataValue(ConfigFilesSchema.KeyCount, MediaMetadataType.Integer,
-                Integer: facts.KeyCount));
-            values.Add(new MediaMetadataValue(ConfigFilesSchema.MaxDepth, MediaMetadataType.Integer,
-                Integer: facts.MaxDepth));
-            values.Add(new MediaMetadataValue(ConfigFilesSchema.CommentCount, MediaMetadataType.Integer,
-                Integer: facts.CommentCount));
-            values.Add(new MediaMetadataValue(ConfigFilesSchema.DuplicateKeyCount, MediaMetadataType.Integer,
-                Integer: facts.DuplicateKeyCount));
-            AddText(values, ConfigFilesSchema.TopLevelTables, Join(facts.TopLevelTables));
-            return values;
+            properties[ConfigFilesSchema.TableCount] = facts.TableCount;
+            properties[ConfigFilesSchema.ArrayOfTablesCount] = facts.ArrayOfTablesCount;
+            properties[ConfigFilesSchema.KeyCount] = facts.KeyCount;
+            properties[ConfigFilesSchema.MaxDepth] = facts.MaxDepth;
+            properties[ConfigFilesSchema.CommentCount] = facts.CommentCount;
+            properties[ConfigFilesSchema.DuplicateKeyCount] = facts.DuplicateKeyCount;
+            AddText(properties, ConfigFilesSchema.TopLevelTables, Join(facts.TopLevelTables));
+            return;
         }
 
         if (facts.Format != "yaml")
         {
-            AddInteger(values, ConfigFilesSchema.KeyCount, facts.KeyCount);
-            AddInteger(values, ConfigFilesSchema.CommentCount, facts.CommentCount);
-            AddInteger(values, ConfigFilesSchema.SectionCount, facts.SectionCount);
-            AddInteger(values, ConfigFilesSchema.RuleCount, facts.RuleCount);
-            AddText(values, ConfigFilesSchema.TopLevelKeys, Join(facts.TopLevelKeys));
-            return values;
+            AddInteger(properties, ConfigFilesSchema.KeyCount, facts.KeyCount);
+            AddInteger(properties, ConfigFilesSchema.CommentCount, facts.CommentCount);
+            AddInteger(properties, ConfigFilesSchema.SectionCount, facts.SectionCount);
+            AddInteger(properties, ConfigFilesSchema.RuleCount, facts.RuleCount);
+            AddText(properties, ConfigFilesSchema.TopLevelKeys, Join(facts.TopLevelKeys));
+            return;
         }
 
-        AddText(values, ConfigFilesSchema.FormatVersion, facts.FormatVersion);
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.DocumentCount, MediaMetadataType.Integer,
-            Integer: facts.DocumentCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.MappingCount, MediaMetadataType.Integer,
-            Integer: facts.MappingCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.SequenceCount, MediaMetadataType.Integer,
-            Integer: facts.SequenceCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.ScalarCount, MediaMetadataType.Integer,
-            Integer: facts.ScalarCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.MaxDepth, MediaMetadataType.Integer,
-            Integer: facts.MaxDepth));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.AnchorCount, MediaMetadataType.Integer,
-            Integer: facts.AnchorCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.AliasCount, MediaMetadataType.Integer,
-            Integer: facts.AliasCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.MergeKeyCount, MediaMetadataType.Integer,
-            Integer: facts.MergeKeyCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.CommentCount, MediaMetadataType.Integer,
-            Integer: facts.CommentCount));
-        values.Add(new MediaMetadataValue(ConfigFilesSchema.DuplicateKeyCount, MediaMetadataType.Integer,
-            Integer: facts.DuplicateKeyCount));
-        AddText(values, ConfigFilesSchema.TopLevelKeys, Join(facts.TopLevelKeys));
-        return values;
+        AddText(properties, ConfigFilesSchema.FormatVersion, facts.FormatVersion);
+        properties[ConfigFilesSchema.DocumentCount] = facts.DocumentCount;
+        properties[ConfigFilesSchema.MappingCount] = facts.MappingCount;
+        properties[ConfigFilesSchema.SequenceCount] = facts.SequenceCount;
+        properties[ConfigFilesSchema.ScalarCount] = facts.ScalarCount;
+        properties[ConfigFilesSchema.MaxDepth] = facts.MaxDepth;
+        properties[ConfigFilesSchema.AnchorCount] = facts.AnchorCount;
+        properties[ConfigFilesSchema.AliasCount] = facts.AliasCount;
+        properties[ConfigFilesSchema.MergeKeyCount] = facts.MergeKeyCount;
+        properties[ConfigFilesSchema.CommentCount] = facts.CommentCount;
+        properties[ConfigFilesSchema.DuplicateKeyCount] = facts.DuplicateKeyCount;
+        AddText(properties, ConfigFilesSchema.TopLevelKeys, Join(facts.TopLevelKeys));
     }
 
-    private void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -167,14 +135,14 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
             value = value[..options.MaxMetadataValueCharacters];
         }
 
-        values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: value));
+        properties[key] = value;
     }
 
-    private static void AddInteger(List<MediaMetadataValue> values, string key, int? number)
+    private static void AddInteger(IDictionary<string, object> properties, string key, int? number)
     {
         if (number is { } value)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Integer, Integer: value));
+            properties[key] = value;
         }
     }
 
