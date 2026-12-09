@@ -57,32 +57,32 @@ public static class ConfigFilesSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Format, MediaMetadataType.Text),
-        new MediaMetadataField(Valid, MediaMetadataType.Boolean),
-        new MediaMetadataField(ByteLength, MediaMetadataType.Integer),
-        new MediaMetadataField(ErrorCode, MediaMetadataType.Text),
-        new MediaMetadataField(ErrorLine, MediaMetadataType.Integer),
-        new MediaMetadataField(ErrorColumn, MediaMetadataType.Integer),
-        new MediaMetadataField(FormatVersion, MediaMetadataType.Text),
-        new MediaMetadataField(DocumentCount, MediaMetadataType.Integer),
-        new MediaMetadataField(MappingCount, MediaMetadataType.Integer),
-        new MediaMetadataField(SequenceCount, MediaMetadataType.Integer),
-        new MediaMetadataField(ScalarCount, MediaMetadataType.Integer),
-        new MediaMetadataField(MaxDepth, MediaMetadataType.Integer),
-        new MediaMetadataField(AnchorCount, MediaMetadataType.Integer),
-        new MediaMetadataField(AliasCount, MediaMetadataType.Integer),
-        new MediaMetadataField(MergeKeyCount, MediaMetadataType.Integer),
-        new MediaMetadataField(CommentCount, MediaMetadataType.Integer),
-        new MediaMetadataField(DuplicateKeyCount, MediaMetadataType.Integer),
-        new MediaMetadataField(TopLevelKeys, MediaMetadataType.Text),
-        new MediaMetadataField(TableCount, MediaMetadataType.Integer),
-        new MediaMetadataField(ArrayOfTablesCount, MediaMetadataType.Integer),
-        new MediaMetadataField(KeyCount, MediaMetadataType.Integer),
-        new MediaMetadataField(TopLevelTables, MediaMetadataType.Text),
-        new MediaMetadataField(SectionCount, MediaMetadataType.Integer),
-        new MediaMetadataField(RuleCount, MediaMetadataType.Integer)
+        new MediaMetadataField(Format),
+        new MediaMetadataField(Valid),
+        new MediaMetadataField(ByteLength),
+        new MediaMetadataField(ErrorCode),
+        new MediaMetadataField(ErrorLine),
+        new MediaMetadataField(ErrorColumn),
+        new MediaMetadataField(FormatVersion),
+        new MediaMetadataField(DocumentCount),
+        new MediaMetadataField(MappingCount),
+        new MediaMetadataField(SequenceCount),
+        new MediaMetadataField(ScalarCount),
+        new MediaMetadataField(MaxDepth),
+        new MediaMetadataField(AnchorCount),
+        new MediaMetadataField(AliasCount),
+        new MediaMetadataField(MergeKeyCount),
+        new MediaMetadataField(CommentCount),
+        new MediaMetadataField(DuplicateKeyCount),
+        new MediaMetadataField(TopLevelKeys),
+        new MediaMetadataField(TableCount),
+        new MediaMetadataField(ArrayOfTablesCount),
+        new MediaMetadataField(KeyCount),
+        new MediaMetadataField(TopLevelTables),
+        new MediaMetadataField(SectionCount),
+        new MediaMetadataField(RuleCount)
     ]);
 
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, []);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
 }
