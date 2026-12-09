@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -13,8 +14,21 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// Draws a structure-aware first page at index time. The priority sits above the text plugin's plain page so
 /// the list thumbnail uses this image. A missing rasterizer omits the artifact and leaves metadata intact.
 /// </summary>
-public sealed class ConfigFilesPreviewPlugin : IMediaPreviewCapability
+public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Configuration Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => ConfigFilesDocumentReader.Resolve(input, properties) is YamlFormatReader or TomlFormatReader;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
+
     private const string ThumbnailContentType = "image/png";
 
     /// <summary>Above the text plugin's default, so this page wins the list thumbnail.</summary>
@@ -42,61 +56,57 @@ public sealed class ConfigFilesPreviewPlugin : IMediaPreviewCapability
 
     public MediaDescriptor Descriptor =>
         new(ConfigFilesSchema.Extensions, ConfigFilesSchema.ContentTypes, ConfigFilesSchema.Preview,
-            Priority: PreviewPriority, IndexTimePreview: true);
+            Priority: PreviewPriority);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var reader = ConfigFilesDocumentReader.Resolve(item);
+        var reader = ConfigFilesDocumentReader.Resolve(input, properties);
         if (reader is not (YamlFormatReader or TomlFormatReader))
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         byte[] bytes;
         try
         {
             bytes = await ConfigFilesSourceReader
-                .ReadAsync(item, source, options.MaxSourceBytes, cancellationToken)
+                .ReadAsync(input, properties, options.MaxSourceBytes, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (ConfigFilesSourceTooLargeException)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         if (bytes.Length == 0)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        progress?.Report(new MediaProgress(0.4));
+        input.Progress?.Report(new MediaProgress(0.4));
         var facts = reader.Read(bytes, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!facts.Valid || facts.Lines.Count == 0 || !renderer.IsAvailable)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        progress?.Report(new MediaProgress(0.8));
+        input.Progress?.Report(new MediaProgress(0.8));
         var png = await renderer.RenderAsync(facts.Lines, options.MaxThumbnailDimension, cancellationToken)
             .ConfigureAwait(false);
-        progress?.Report(new MediaProgress(1));
+        input.Progress?.Report(new MediaProgress(1));
 
         if (png is null || png.Length == 0)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        return new MediaPreviewResult([new MediaPreviewArtifact(ThumbnailContentType, png)]);
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(ThumbnailContentType, png);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

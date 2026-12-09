@@ -69,17 +69,23 @@ internal static class ConfigFilesDocumentReader
 
     public static IReadOnlyList<string> MediaTypes { get; } = [.. ContentTypes.Keys];
 
-    public static IConfigFormatReader? Resolve(MediaItem item)
+    public static IConfigFormatReader? Resolve(MetadataGatheringInput input, IDictionary<string, object> properties)
     {
-        var contentType = item.ContentType?.Split(';', 2)[0].Trim();
+        if (input.FileName is not { } name)
+            return null;
+
+        var contentType = properties.TryGetValue("ContentType", out var value) && value is string mimeType
+            ? mimeType.Split(';', 2)[0].Trim()
+            : null;
         if (contentType is not null && ContentTypes.TryGetValue(contentType, out var extension))
         {
             return Readers[extension];
         }
 
-        return Readers.GetValueOrDefault(item.Extension.Equals(".yml", StringComparison.OrdinalIgnoreCase)
+        var fileExtension = System.IO.Path.GetExtension(name);
+        return Readers.GetValueOrDefault(fileExtension.Equals(".yml", StringComparison.OrdinalIgnoreCase)
             ? ".yaml"
-            : item.Extension);
+            : fileExtension);
     }
 
     internal static ConfigFilesFacts Invalid(string format, long byteLength, string? code = null, int line = 0, int column = 0)

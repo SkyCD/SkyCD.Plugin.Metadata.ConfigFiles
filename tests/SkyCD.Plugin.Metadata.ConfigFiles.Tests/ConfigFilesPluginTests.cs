@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -144,30 +145,22 @@ public sealed class ConfigFilesPluginTests
         var metadata = await ExtractAsync(".yaml", SingleYaml);
         Assert.True(Bool(metadata, ConfigFilesSchema.Valid));
 
-        var omitted = await new ConfigFilesPreviewPlugin(ConfigFilesPluginOptions.Default, new UnavailableRenderer())
-            .GeneratePreviewAsync(
-                new MediaItem(".yaml", "application/yaml", bytes.Length),
-                new ByteArrayMediaSource(bytes),
-                progress: null,
-                CancellationToken.None);
-        Assert.Empty(omitted.Artifacts);
+        var omitted = await GatherAsync(
+            new ConfigFilesPreviewPlugin(ConfigFilesPluginOptions.Default, new UnavailableRenderer()),
+            ".yaml", "application/yaml", new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        Assert.DoesNotContain(MetadataPropertyNames.Preview, omitted.Keys);
     }
 
     [Fact]
     public async Task Source_IsReadOnceAndOversizedInputIsRejected()
     {
         var bytes = Encoding.UTF8.GetBytes("name: demo\n");
-        var source = new ByteArrayMediaSource(bytes);
-        await new ConfigFilesMetadataPlugin().ExtractAsync(
-            new MediaItem(".yaml", null, bytes.Length), source, null, CancellationToken.None);
+        var source = new ByteArrayMetadataStream(bytes);
+        await GatherAsync(new ConfigFilesMetadataPlugin(), ".yaml", null, source, CancellationToken.None);
         Assert.Equal(1, source.ReadCount);
 
         var limited = new ConfigFilesMetadataPlugin(new ConfigFilesPluginOptions(maxSourceBytes: 4));
-        await Assert.ThrowsAsync<ConfigFilesSourceTooLargeException>(() => limited.ExtractAsync(
-            new MediaItem(".yaml", null, bytes.Length),
-            new ByteArrayMediaSource(bytes),
-            null,
-            CancellationToken.None));
+        await Assert.ThrowsAsync<ConfigFilesSourceTooLargeException>(() => GatherAsync(limited, ".yaml", null, new ByteArrayMetadataStream(bytes), CancellationToken.None));
     }
 
     [Fact]
@@ -175,11 +168,7 @@ public sealed class ConfigFilesPluginTests
     {
         using var source = new CancellationTokenSource();
         source.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ConfigFilesMetadataPlugin().ExtractAsync(
-            new MediaItem(".yaml", null, 4),
-            new ByteArrayMediaSource("a: 1"u8.ToArray()),
-            null,
-            source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new ConfigFilesMetadataPlugin(), ".yaml", null, new ByteArrayMetadataStream("a: 1"u8.ToArray()), source.Token));
     }
 
     [Fact]
@@ -219,16 +208,14 @@ public sealed class ConfigFilesPluginTests
     public async Task ExtractsStructuralMetadata(string name, string? contentType, string content, string format, int keyCount)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
-        var item = new MediaItem(Path.GetExtension(name), contentType, bytes.Length);
         var plugin = new ConfigFilesMetadataPlugin();
-        Assert.True(plugin.Descriptor.Extensions.Contains(item.Extension, StringComparer.OrdinalIgnoreCase)
+        Assert.True(plugin.Descriptor.Extensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)
             || (contentType is not null && plugin.Descriptor.ContentTypes.Contains(contentType)));
-        var result = await plugin.ExtractAsync(item, new ByteArrayMediaSource(bytes), null, CancellationToken.None);
-        var values = result.Values;
+        var values = await GatherAsync(plugin, name, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
         Assert.True(Bool(values, ConfigFilesSchema.Valid));
         Assert.Equal(format, Text(values, ConfigFilesSchema.Format));
-        Assert.Equal(keyCount, values.Single(value => value.Key == ConfigFilesSchema.KeyCount).Integer);
-        Assert.DoesNotContain(values, value => value.Text?.Contains("private-value", StringComparison.Ordinal) == true);
+        Assert.Equal(keyCount, Integer(values, ConfigFilesSchema.KeyCount));
+        Assert.DoesNotContain(values, value => value.Value is string text && text.Contains("private-value", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -239,14 +226,12 @@ public sealed class ConfigFilesPluginTests
     public async Task JsoncMetadataCountsCommentTokens(string extension, string? contentType, string content, int keyCount, int commentCount)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
-        var item = new MediaItem(extension, contentType, bytes.Length);
-        var result = await new ConfigFilesMetadataPlugin().ExtractAsync(
-            item, new ByteArrayMediaSource(bytes), null, CancellationToken.None);
+        var result = await GatherAsync(new ConfigFilesMetadataPlugin(), extension, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
 
-        Assert.True(Bool(result.Values, ConfigFilesSchema.Valid));
-        Assert.Equal("jsonc", Text(result.Values, ConfigFilesSchema.Format));
-        Assert.Equal(keyCount, Integer(result.Values, ConfigFilesSchema.KeyCount));
-        Assert.Equal(commentCount, Integer(result.Values, ConfigFilesSchema.CommentCount));
+        Assert.True(Bool(result, ConfigFilesSchema.Valid));
+        Assert.Equal("jsonc", Text(result, ConfigFilesSchema.Format));
+        Assert.Equal(keyCount, Integer(result, ConfigFilesSchema.KeyCount));
+        Assert.Equal(commentCount, Integer(result, ConfigFilesSchema.CommentCount));
     }
 
     [Fact]
@@ -257,35 +242,41 @@ public sealed class ConfigFilesPluginTests
         Assert.False(Bool(values, ConfigFilesSchema.Valid));
     }
 
-    private static async Task<System.Collections.Generic.IReadOnlyList<MediaMetadataValue>> ExtractAsync(
+    private static async Task<Dictionary<string, object>> ExtractAsync(
         string extension, string text)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        var result = await new ConfigFilesMetadataPlugin().ExtractAsync(
-            new MediaItem(extension, null, bytes.Length),
-            new ByteArrayMediaSource(bytes),
-            progress: null,
-            CancellationToken.None);
-        return result.Values;
+        var result = await GatherAsync(new ConfigFilesMetadataPlugin(), extension, null, new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        return result;
     }
 
     private static async Task<byte[]> PreviewAsync(byte[] bytes, ConfigFilesPreviewPlugin plugin)
     {
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".yaml", "application/yaml", bytes.Length),
-            new ByteArrayMediaSource(bytes),
-            progress: null,
-            CancellationToken.None);
-        return Assert.Single(result.Artifacts).Data.ToArray();
+        var result = await GatherAsync(plugin, ".yaml", "application/yaml", new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        return Assert.IsType<MediaPreviewArtifact>(result[MetadataPropertyNames.Preview]).Data.ToArray();
     }
 
-    private static string Text(System.Collections.Generic.IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.Single(value => value.Key == key).Text!;
+    private static string Text(Dictionary<string, object> values, string key) =>
+        Assert.IsType<string>(values[key]);
 
-    private static bool Bool(System.Collections.Generic.IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.Single(value => value.Key == key).Boolean!.Value;
+    private static bool Bool(Dictionary<string, object> values, string key) =>
+        Assert.IsType<bool>(values[key]);
 
-    private static long Integer(System.Collections.Generic.IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.Single(value => value.Key == key).Integer!.Value;
+    private static long Integer(Dictionary<string, object> values, string key) =>
+        Convert.ToInt64(values[key]);
+
+    private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string name,
+        string? contentType, ByteArrayMetadataStream source, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput(name, source))
+        {
+            var properties = new Dictionary<string, object>();
+            if (contentType is not null) properties["ContentType"] = contentType;
+            await gatherer.GatherAsync(MetadataTarget.FilePath(name), properties, input, token);
+            properties.Remove("ContentType");
+            return properties;
+        }
+    }
 
 }
