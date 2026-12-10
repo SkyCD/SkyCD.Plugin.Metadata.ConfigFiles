@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -13,7 +14,7 @@ public static class ConfigFilesSchema
     public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.yamltoml.preview";
-    public const int PreviewSchemaVersion = 1;
+    public const int PreviewSchemaVersion = 2;
 
     public const string Format = "Format";
     public const string Valid = "Valid";
@@ -84,5 +85,5 @@ public static class ConfigFilesSchema
     ]);
 
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }

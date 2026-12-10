@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -74,7 +75,7 @@ internal static class ConfigFilesDocumentReader
         if (input.FileName is not { } name)
             return null;
 
-        var contentType = properties.TryGetValue("ContentType", out var value) && value is string mimeType
+        var contentType = properties.TryGetValue(KnownPropertyKeys.MimeType, out var value) && value is string mimeType
             ? mimeType.Split(';', 2)[0].Trim()
             : null;
         if (contentType is not null && ContentTypes.TryGetValue(contentType, out var extension))

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.IO;
@@ -148,7 +149,7 @@ public sealed class ConfigFilesPluginTests
         var omitted = await GatherAsync(
             new ConfigFilesPreviewPlugin(ConfigFilesPluginOptions.Default, new UnavailableRenderer()),
             ".yaml", "application/yaml", new ByteArrayMetadataStream(bytes), CancellationToken.None);
-        Assert.DoesNotContain(MetadataPropertyNames.Preview, omitted.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Thumbnail, omitted.Keys);
     }
 
     [Fact]
@@ -253,7 +254,7 @@ public sealed class ConfigFilesPluginTests
     private static async Task<byte[]> PreviewAsync(byte[] bytes, ConfigFilesPreviewPlugin plugin)
     {
         var result = await GatherAsync(plugin, ".yaml", "application/yaml", new ByteArrayMetadataStream(bytes), CancellationToken.None);
-        return Assert.IsType<MediaPreviewArtifact>(result[MetadataPropertyNames.Preview]).Data.ToArray();
+        return Assert.IsType<MediaPreviewArtifact>(result[KnownPropertyKeys.Thumbnail]).Data.ToArray();
     }
 
     private static string Text(Dictionary<string, object> values, string key) =>
@@ -272,9 +273,9 @@ public sealed class ConfigFilesPluginTests
         using (var input = new MetadataGatheringInput(name, source))
         {
             var properties = new Dictionary<string, object>();
-            if (contentType is not null) properties["ContentType"] = contentType;
+            if (contentType is not null) properties[KnownPropertyKeys.MimeType] = contentType;
             await gatherer.GatherAsync(MetadataTarget.FilePath(name), properties, input, token);
-            properties.Remove("ContentType");
+            properties.Remove(KnownPropertyKeys.MimeType);
             return properties;
         }
     }
