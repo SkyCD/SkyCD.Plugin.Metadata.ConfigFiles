@@ -11,10 +11,8 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles.Models;
 public static class ConfigFilesSchema
 {
     public const string MetadataSchemaId = "skycd.yamltoml.metadata";
-    public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.yamltoml.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Format = "Format";
     public const string Valid = "Valid";
@@ -56,33 +54,5 @@ public static class ConfigFilesSchema
         "application/x-toml"
     ];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Format,
-        Valid,
-        ByteLength,
-        ErrorCode,
-        ErrorLine,
-        ErrorColumn,
-        FormatVersion,
-        DocumentCount,
-        MappingCount,
-        SequenceCount,
-        ScalarCount,
-        MaxDepth,
-        AnchorCount,
-        AliasCount,
-        MergeKeyCount,
-        CommentCount,
-        DuplicateKeyCount,
-        TopLevelKeys,
-        TableCount,
-        ArrayOfTablesCount,
-        KeyCount,
-        TopLevelTables,
-        SectionCount,
-        RuleCount
-    ];
-
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

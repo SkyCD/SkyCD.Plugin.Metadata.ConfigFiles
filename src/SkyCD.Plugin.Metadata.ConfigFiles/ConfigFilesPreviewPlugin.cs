@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// </summary>
 public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => ConfigFilesSchema.PreviewSchemaId;
     public string DisplayName => "Configuration Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -53,10 +53,6 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public string OutputSchemaId => ConfigFilesSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => ConfigFilesSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => ConfigFilesSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => ConfigFilesSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => ConfigFilesSchema.ContentTypes;
     public int GatheringPriority => PreviewPriority;
