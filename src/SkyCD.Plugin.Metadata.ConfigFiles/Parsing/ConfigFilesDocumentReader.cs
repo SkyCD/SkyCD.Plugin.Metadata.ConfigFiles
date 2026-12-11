@@ -70,14 +70,12 @@ internal static class ConfigFilesDocumentReader
 
     public static IReadOnlyList<string> MediaTypes { get; } = [.. ContentTypes.Keys];
 
-    public static IConfigFormatReader? Resolve(MetadataGatheringInput input, IDictionary<string, object> properties)
+    public static IConfigFormatReader? Resolve(MetadataGatheringInput input, string? mimeType)
     {
         if (input.FileName is not { } name)
             return null;
 
-        var contentType = properties.TryGetValue(KnownPropertyKeys.MimeType, out var value) && value is string mimeType
-            ? mimeType.Split(';', 2)[0].Trim()
-            : null;
+        var contentType = mimeType?.Split(';', 2)[0].Trim();
         if (contentType is not null && ContentTypes.TryGetValue(contentType, out var extension))
         {
             return Readers[extension];

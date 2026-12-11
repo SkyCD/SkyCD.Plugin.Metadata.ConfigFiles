@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -16,9 +17,9 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
 {
     public string SourceId => ConfigFilesSchema.MetadataSchemaId;
     public string DisplayName => "Config Files Metadata";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => ConfigFilesDocumentReader.Resolve(input, properties) is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.OnlineLookup is null &&
+        ConfigFilesDocumentReader.Resolve(input, input.Properties.GetValueOrDefault(KnownPropertyKeys.MimeType) as string) is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -36,8 +37,6 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public IReadOnlyList<string> SupportedExtensions => ConfigFilesDocumentReader.Extensions;
-    public IReadOnlyList<string> SupportedContentTypes => ConfigFilesDocumentReader.MediaTypes;
     public int GatheringPriority => 0;
     public bool IsOptIn => false;
 
@@ -45,7 +44,7 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var reader = ConfigFilesDocumentReader.Resolve(input, properties);
+        var reader = ConfigFilesDocumentReader.Resolve(input, properties.TryGetValue(KnownPropertyKeys.MimeType, out var mimeType) ? mimeType as string : null);
         if (reader is null)
         {
             return MetadataGatheringResult.Skip(SourceId);

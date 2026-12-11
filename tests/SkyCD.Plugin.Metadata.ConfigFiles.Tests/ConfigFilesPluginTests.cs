@@ -210,8 +210,13 @@ public sealed class ConfigFilesPluginTests
     {
         var bytes = Encoding.UTF8.GetBytes(content);
         var plugin = new ConfigFilesMetadataPlugin();
-        Assert.True(plugin.SupportedExtensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)
-            || (contentType is not null && plugin.SupportedContentTypes.Contains(contentType)));
+        using var applicability = new MetadataGatheringInput
+        {
+            FileName = name,
+            Properties = contentType is null ? new Dictionary<string, object>() :
+                new Dictionary<string, object> { [KnownPropertyKeys.MimeType] = contentType }
+        };
+        Assert.True(plugin.IsSupported(applicability));
         var values = await GatherAsync(plugin, name, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
         Assert.True(Bool(values, ConfigFilesSchema.Valid));
         Assert.Equal(format, Text(values, ConfigFilesSchema.Format));

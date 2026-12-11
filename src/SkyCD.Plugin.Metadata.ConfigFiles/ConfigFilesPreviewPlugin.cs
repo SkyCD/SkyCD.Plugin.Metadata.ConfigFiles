@@ -19,9 +19,9 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
 {
     public string SourceId => ConfigFilesSchema.PreviewSchemaId;
     public string DisplayName => "Configuration Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => ConfigFilesDocumentReader.Resolve(input, properties) is YamlFormatReader or TomlFormatReader;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.OnlineLookup is null &&
+        ConfigFilesDocumentReader.Resolve(input, input.Properties.GetValueOrDefault(KnownPropertyKeys.MimeType) as string) is YamlFormatReader or TomlFormatReader;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -53,8 +53,6 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public IReadOnlyList<string> SupportedExtensions => ConfigFilesSchema.Extensions;
-    public IReadOnlyList<string> SupportedContentTypes => ConfigFilesSchema.ContentTypes;
     public int GatheringPriority => PreviewPriority;
     public bool IsOptIn => false;
 
@@ -63,7 +61,7 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var reader = ConfigFilesDocumentReader.Resolve(input, properties);
+        var reader = ConfigFilesDocumentReader.Resolve(input, properties.TryGetValue(KnownPropertyKeys.MimeType, out var mimeType) ? mimeType as string : null);
         if (reader is not (YamlFormatReader or TomlFormatReader))
         {
             return MetadataGatheringResult.Skip(SourceId);
