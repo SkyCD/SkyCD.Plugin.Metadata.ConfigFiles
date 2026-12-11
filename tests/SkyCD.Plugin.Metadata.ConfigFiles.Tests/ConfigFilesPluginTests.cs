@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using System;
 using System.IO;
@@ -210,8 +210,12 @@ public sealed class ConfigFilesPluginTests
     {
         var bytes = Encoding.UTF8.GetBytes(content);
         var plugin = new ConfigFilesMetadataPlugin();
-        Assert.True(plugin.Descriptor.Extensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)
-            || (contentType is not null && plugin.Descriptor.ContentTypes.Contains(contentType)));
+        using var applicability = new MetadataGatheringInput
+        {
+            FileName = name,
+            MimeType = contentType
+        };
+        Assert.True(plugin.IsSupported(applicability));
         var values = await GatherAsync(plugin, name, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
         Assert.True(Bool(values, ConfigFilesSchema.Valid));
         Assert.Equal(format, Text(values, ConfigFilesSchema.Format));
@@ -254,7 +258,7 @@ public sealed class ConfigFilesPluginTests
     private static async Task<byte[]> PreviewAsync(byte[] bytes, ConfigFilesPreviewPlugin plugin)
     {
         var result = await GatherAsync(plugin, ".yaml", "application/yaml", new ByteArrayMetadataStream(bytes), CancellationToken.None);
-        return Assert.IsType<MediaPreviewArtifact>(result[KnownPropertyKeys.Thumbnail]).Data.ToArray();
+        return Assert.IsType<byte[]>(result[KnownPropertyKeys.Thumbnail]);
     }
 
     private static string Text(Dictionary<string, object> values, string key) =>

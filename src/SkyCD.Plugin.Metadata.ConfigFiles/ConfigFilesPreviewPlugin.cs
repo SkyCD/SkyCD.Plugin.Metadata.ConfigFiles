@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -17,13 +17,10 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// </summary>
 public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => ConfigFilesSchema.PreviewSchemaId;
     public string DisplayName => "Configuration Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => ConfigFilesDocumentReader.Resolve(input, properties) is YamlFormatReader or TomlFormatReader;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        ConfigFilesDocumentReader.Resolve(input, input.MimeType) is YamlFormatReader or TomlFormatReader;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -55,16 +52,15 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(ConfigFilesSchema.Extensions, ConfigFilesSchema.ContentTypes, ConfigFilesSchema.Preview,
-            Priority: PreviewPriority);
+    public int GatheringPriority => PreviewPriority;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var reader = ConfigFilesDocumentReader.Resolve(input, properties);
+        var reader = ConfigFilesDocumentReader.Resolve(input, properties.TryGetValue(KnownPropertyKeys.MimeType, out var mimeType) ? mimeType as string : null);
         if (reader is not (YamlFormatReader or TomlFormatReader))
         {
             return MetadataGatheringResult.Skip(SourceId);
@@ -107,7 +103,7 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(ThumbnailContentType, png);
+        properties[KnownPropertyKeys.Thumbnail] = png;
         return MetadataGatheringResult.Success(SourceId);
     }
 }

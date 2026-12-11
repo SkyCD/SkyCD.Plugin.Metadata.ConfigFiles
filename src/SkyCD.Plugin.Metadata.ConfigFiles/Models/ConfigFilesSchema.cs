@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -11,10 +11,8 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles.Models;
 public static class ConfigFilesSchema
 {
     public const string MetadataSchemaId = "skycd.yamltoml.metadata";
-    public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.yamltoml.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Format = "Format";
     public const string Valid = "Valid";
@@ -56,34 +54,5 @@ public static class ConfigFilesSchema
         "application/x-toml"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Format),
-        new MediaMetadataField(Valid),
-        new MediaMetadataField(ByteLength),
-        new MediaMetadataField(ErrorCode),
-        new MediaMetadataField(ErrorLine),
-        new MediaMetadataField(ErrorColumn),
-        new MediaMetadataField(FormatVersion),
-        new MediaMetadataField(DocumentCount),
-        new MediaMetadataField(MappingCount),
-        new MediaMetadataField(SequenceCount),
-        new MediaMetadataField(ScalarCount),
-        new MediaMetadataField(MaxDepth),
-        new MediaMetadataField(AnchorCount),
-        new MediaMetadataField(AliasCount),
-        new MediaMetadataField(MergeKeyCount),
-        new MediaMetadataField(CommentCount),
-        new MediaMetadataField(DuplicateKeyCount),
-        new MediaMetadataField(TopLevelKeys),
-        new MediaMetadataField(TableCount),
-        new MediaMetadataField(ArrayOfTablesCount),
-        new MediaMetadataField(KeyCount),
-        new MediaMetadataField(TopLevelTables),
-        new MediaMetadataField(SectionCount),
-        new MediaMetadataField(RuleCount)
-    ]);
-
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
