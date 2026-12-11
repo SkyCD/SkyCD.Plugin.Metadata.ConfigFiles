@@ -20,8 +20,7 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
     public string SourceId => ConfigFilesSchema.PreviewSchemaId;
     public string DisplayName => "Configuration Preview";
     public bool IsSupported(MetadataGatheringInput input) =>
-        input.OnlineLookup is null &&
-        ConfigFilesDocumentReader.Resolve(input, input.Properties.GetValueOrDefault(KnownPropertyKeys.MimeType) as string) is YamlFormatReader or TomlFormatReader;
+        ConfigFilesDocumentReader.Resolve(input, input.MimeType) is YamlFormatReader or TomlFormatReader;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>

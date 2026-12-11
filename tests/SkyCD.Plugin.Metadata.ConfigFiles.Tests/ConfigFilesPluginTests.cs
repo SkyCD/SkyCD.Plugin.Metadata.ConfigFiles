@@ -213,8 +213,7 @@ public sealed class ConfigFilesPluginTests
         using var applicability = new MetadataGatheringInput
         {
             FileName = name,
-            Properties = contentType is null ? new Dictionary<string, object>() :
-                new Dictionary<string, object> { [KnownPropertyKeys.MimeType] = contentType }
+            MimeType = contentType
         };
         Assert.True(plugin.IsSupported(applicability));
         var values = await GatherAsync(plugin, name, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);

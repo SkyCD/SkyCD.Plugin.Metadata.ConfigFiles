@@ -18,8 +18,7 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
     public string SourceId => ConfigFilesSchema.MetadataSchemaId;
     public string DisplayName => "Config Files Metadata";
     public bool IsSupported(MetadataGatheringInput input) =>
-        input.OnlineLookup is null &&
-        ConfigFilesDocumentReader.Resolve(input, input.Properties.GetValueOrDefault(KnownPropertyKeys.MimeType) as string) is not null;
+        ConfigFilesDocumentReader.Resolve(input, input.MimeType) is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
