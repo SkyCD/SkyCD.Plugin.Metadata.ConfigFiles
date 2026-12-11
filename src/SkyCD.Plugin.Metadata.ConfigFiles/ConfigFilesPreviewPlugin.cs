@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// </summary>
 public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Configuration Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -56,8 +56,7 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(ConfigFilesSchema.Extensions, ConfigFilesSchema.ContentTypes, ConfigFilesSchema.Preview,
-            Priority: PreviewPriority);
+        ConfigFilesSchema.Preview with { Extensions = ConfigFilesSchema.Extensions, ContentTypes = ConfigFilesSchema.ContentTypes, Priority = PreviewPriority };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

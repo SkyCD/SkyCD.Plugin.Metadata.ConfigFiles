@@ -56,7 +56,7 @@ public static class ConfigFilesSchema
         "application/x-toml"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
+    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
         Format,
         Valid,
@@ -85,5 +85,5 @@ public static class ConfigFilesSchema
     ]);
 
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }
