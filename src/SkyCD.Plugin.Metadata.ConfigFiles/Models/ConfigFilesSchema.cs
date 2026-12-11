@@ -58,32 +58,32 @@ public static class ConfigFilesSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Format),
-        new MediaMetadataField(Valid),
-        new MediaMetadataField(ByteLength),
-        new MediaMetadataField(ErrorCode),
-        new MediaMetadataField(ErrorLine),
-        new MediaMetadataField(ErrorColumn),
-        new MediaMetadataField(FormatVersion),
-        new MediaMetadataField(DocumentCount),
-        new MediaMetadataField(MappingCount),
-        new MediaMetadataField(SequenceCount),
-        new MediaMetadataField(ScalarCount),
-        new MediaMetadataField(MaxDepth),
-        new MediaMetadataField(AnchorCount),
-        new MediaMetadataField(AliasCount),
-        new MediaMetadataField(MergeKeyCount),
-        new MediaMetadataField(CommentCount),
-        new MediaMetadataField(DuplicateKeyCount),
-        new MediaMetadataField(TopLevelKeys),
-        new MediaMetadataField(TableCount),
-        new MediaMetadataField(ArrayOfTablesCount),
-        new MediaMetadataField(KeyCount),
-        new MediaMetadataField(TopLevelTables),
-        new MediaMetadataField(SectionCount),
-        new MediaMetadataField(RuleCount)
+        Format,
+        Valid,
+        ByteLength,
+        ErrorCode,
+        ErrorLine,
+        ErrorColumn,
+        FormatVersion,
+        DocumentCount,
+        MappingCount,
+        SequenceCount,
+        ScalarCount,
+        MaxDepth,
+        AnchorCount,
+        AliasCount,
+        MergeKeyCount,
+        CommentCount,
+        DuplicateKeyCount,
+        TopLevelKeys,
+        TableCount,
+        ArrayOfTablesCount,
+        KeyCount,
+        TopLevelTables,
+        SectionCount,
+        RuleCount
     ]);
 
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }
