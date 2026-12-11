@@ -56,8 +56,7 @@ public static class ConfigFilesSchema
         "application/x-toml"
     ];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         Format,
         Valid,
         ByteLength,
@@ -82,8 +81,8 @@ public static class ConfigFilesSchema
         TopLevelTables,
         SectionCount,
         RuleCount
-    ]);
+    ];
 
     /// <summary>Preview results carry the rendered page image rather than values.</summary>
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

@@ -210,8 +210,8 @@ public sealed class ConfigFilesPluginTests
     {
         var bytes = Encoding.UTF8.GetBytes(content);
         var plugin = new ConfigFilesMetadataPlugin();
-        Assert.True(plugin.Descriptor.Extensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)
-            || (contentType is not null && plugin.Descriptor.ContentTypes.Contains(contentType)));
+        Assert.True(plugin.FileExtensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)
+            || (contentType is not null && plugin.FileContentTypes.Contains(contentType)));
         var values = await GatherAsync(plugin, name, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
         Assert.True(Bool(values, ConfigFilesSchema.Valid));
         Assert.Equal(format, Text(values, ConfigFilesSchema.Format));

@@ -14,11 +14,9 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// </summary>
 public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Config Files Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => ConfigFilesDocumentReader.Resolve(input, properties) is not null;
 
@@ -38,8 +36,14 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        ConfigFilesSchema.Metadata with { Extensions = ConfigFilesDocumentReader.Extensions, ContentTypes = ConfigFilesDocumentReader.MediaTypes };
+    public string OutputSchemaId => ConfigFilesSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => ConfigFilesSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => ConfigFilesSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => ConfigFilesDocumentReader.Extensions;
+    public IReadOnlyList<string> FileContentTypes => ConfigFilesDocumentReader.MediaTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
