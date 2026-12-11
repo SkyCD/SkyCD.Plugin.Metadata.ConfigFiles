@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
@@ -26,14 +27,12 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
 
     private readonly ConfigFilesPluginOptions options;
 
-    public ConfigFilesMetadataPlugin()
-        : this(ConfigFilesPluginOptions.Default)
+    public ConfigFilesMetadataPlugin(ITranslationRegistry registry, ConfigFilesPluginOptions? options = null)
     {
-    }
-
-    public ConfigFilesMetadataPlugin(ConfigFilesPluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? ConfigFilesPluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(ConfigFilesMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.ConfigFiles.Translations."));
     }
 
     public int GatheringPriority => 0;

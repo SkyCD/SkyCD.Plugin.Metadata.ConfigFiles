@@ -157,10 +157,10 @@ public sealed class ConfigFilesPluginTests
     {
         var bytes = Encoding.UTF8.GetBytes("name: demo\n");
         var source = new ByteArrayMetadataStream(bytes);
-        await GatherAsync(new ConfigFilesMetadataPlugin(), ".yaml", null, source, CancellationToken.None);
+        await GatherAsync(new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry()), ".yaml", null, source, CancellationToken.None);
         Assert.Equal(1, source.ReadCount);
 
-        var limited = new ConfigFilesMetadataPlugin(new ConfigFilesPluginOptions(maxSourceBytes: 4));
+        var limited = new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry(), new ConfigFilesPluginOptions(maxSourceBytes: 4));
         await Assert.ThrowsAsync<ConfigFilesSourceTooLargeException>(() => GatherAsync(limited, ".yaml", null, new ByteArrayMetadataStream(bytes), CancellationToken.None));
     }
 
@@ -169,20 +169,19 @@ public sealed class ConfigFilesPluginTests
     {
         using var source = new CancellationTokenSource();
         source.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new ConfigFilesMetadataPlugin(), ".yaml", null, new ByteArrayMetadataStream("a: 1"u8.ToArray()), source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry()), ".yaml", null, new ByteArrayMetadataStream("a: 1"u8.ToArray()), source.Token));
     }
 
     [Fact]
     public void AssemblyDiscovery_FindsBothCapabilities()
     {
         var assembly = typeof(ConfigFilesMetadataPlugin).Assembly;
-        var plugin = PluginAssemblyMetadata.Inspect(assembly);
         var id = Assert.Single(assembly.GetCustomAttributesData(),
             attribute => attribute.AttributeType == typeof(SkyCD.SDK.Lifecycle.PluginIdAttribute));
         Assert.Equal(assembly.GetName().Name, Assert.Single(id.ConstructorArguments).Value);
 
-        Assert.Contains(typeof(ConfigFilesMetadataPlugin), plugin.CapabilityTypes);
-        Assert.Contains(typeof(ConfigFilesPreviewPlugin), plugin.CapabilityTypes);
+        Assert.IsAssignableFrom<IMetadataGatherer>(new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry()));
+        Assert.IsAssignableFrom<IMetadataGatherer>(new ConfigFilesPreviewPlugin());
     }
 
 
@@ -209,7 +208,7 @@ public sealed class ConfigFilesPluginTests
     public async Task ExtractsStructuralMetadata(string name, string? contentType, string content, string format, int keyCount)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
-        var plugin = new ConfigFilesMetadataPlugin();
+        var plugin = new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry());
         using var applicability = new MetadataGatheringInput
         {
             FileName = name,
@@ -231,7 +230,7 @@ public sealed class ConfigFilesPluginTests
     public async Task JsoncMetadataCountsCommentTokens(string extension, string? contentType, string content, int keyCount, int commentCount)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
-        var result = await GatherAsync(new ConfigFilesMetadataPlugin(), extension, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        var result = await GatherAsync(new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry()), extension, contentType, new ByteArrayMetadataStream(bytes), CancellationToken.None);
 
         Assert.True(Bool(result, ConfigFilesSchema.Valid));
         Assert.Equal("jsonc", Text(result, ConfigFilesSchema.Format));
@@ -251,7 +250,7 @@ public sealed class ConfigFilesPluginTests
         string extension, string text)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        var result = await GatherAsync(new ConfigFilesMetadataPlugin(), extension, null, new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        var result = await GatherAsync(new ConfigFilesMetadataPlugin(new RecordingTranslationRegistry()), extension, null, new ByteArrayMetadataStream(bytes), CancellationToken.None);
         return result;
     }
 

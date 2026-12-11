@@ -1,0 +1,7 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        config_files:
+          exceptions:
+            config_files_source_too_large_exception: "The configuration file exceeds the supported size limit."
