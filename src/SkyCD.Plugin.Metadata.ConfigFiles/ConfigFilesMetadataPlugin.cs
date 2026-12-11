@@ -40,10 +40,10 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => ConfigFilesSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => ConfigFilesSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => ConfigFilesDocumentReader.Extensions;
-    public IReadOnlyList<string> FileContentTypes => ConfigFilesDocumentReader.MediaTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => ConfigFilesDocumentReader.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => ConfigFilesDocumentReader.MediaTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
