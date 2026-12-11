@@ -258,7 +258,7 @@ public sealed class ConfigFilesPluginTests
     private static async Task<byte[]> PreviewAsync(byte[] bytes, ConfigFilesPreviewPlugin plugin)
     {
         var result = await GatherAsync(plugin, ".yaml", "application/yaml", new ByteArrayMetadataStream(bytes), CancellationToken.None);
-        return Assert.IsType<MediaPreviewArtifact>(result[KnownPropertyKeys.Thumbnail]).Data.ToArray();
+        return Assert.IsType<byte[]>(result[KnownPropertyKeys.Thumbnail]);
     }
 
     private static string Text(Dictionary<string, object> values, string key) =>
