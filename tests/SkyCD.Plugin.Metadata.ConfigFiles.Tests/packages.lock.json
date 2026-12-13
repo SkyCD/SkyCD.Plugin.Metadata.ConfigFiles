@@ -178,8 +178,6 @@
           "Kajabity.Tools.Java": "[0.4.0, )",
           "OfficeIMO.Toml": "[3.6.2, )",
           "OfficeIMO.Yaml": "[3.6.2, )",
-          "SkiaSharp.NativeAssets.Win32": "[3.119.4, )",
-          "SkiaSharp.NativeAssets.macOS": "[3.119.4, )",
           "SkyCD.Plugin.Imaging": "[0.1.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.67, 3.0.0-alpha.67]",
           "ini-parser-netstandard": "[2.5.3, )"
