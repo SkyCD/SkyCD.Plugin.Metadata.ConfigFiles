@@ -13,8 +13,6 @@
     <ItemGroup>
         <!-- The shared renderer supplies SkiaSharp and Linux assets. Keep the desktop runtime assets. -->
         <PackageReference Include="SkyCD.Plugin.Imaging" Version="0.1.0"/>
-        <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="3.119.4"/>
-        <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4"/>
     </ItemGroup>
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
