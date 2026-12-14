@@ -32,11 +32,11 @@
           "OfficeIMO.Core": "3.6.2"
         }
       },
-      "SkyCD.Plugin.Imaging": {
+      "SkyCD.Media.Imaging": {
         "type": "Direct",
         "requested": "[0.1.0, )",
         "resolved": "0.1.0",
-        "contentHash": "6bt8Zyo+as0QQdAIx0uFrkKr+qP2O5h5x1HHgUyYEylr6abiWjP7AyUDeKQ/syJ1pOZgHjLojaTrNkV+r82o1g==",
+        "contentHash": "2jLgj9WKabfuh7/C5omVg4ytaXw9ILmiOLZ6cY8yaUsYptHbtkwLeUZuf74aHgUakmsmMZj4ZIqxhow4rDNy+A==",
         "dependencies": {
           "SkiaSharp": "3.119.4",
           "SkiaSharp.NativeAssets.Linux": "3.119.4"

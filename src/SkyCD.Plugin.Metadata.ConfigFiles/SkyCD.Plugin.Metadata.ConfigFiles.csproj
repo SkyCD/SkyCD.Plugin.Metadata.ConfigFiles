@@ -12,7 +12,7 @@
     </ItemGroup>
     <ItemGroup>
         <!-- The shared renderer supplies SkiaSharp and Linux assets. Keep the desktop runtime assets. -->
-        <PackageReference Include="SkyCD.Plugin.Imaging" Version="0.1.0"/>
+        <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0"/>
     </ItemGroup>
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
