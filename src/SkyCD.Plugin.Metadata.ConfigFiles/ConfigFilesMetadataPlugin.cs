@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Properties;
 using System;
@@ -27,7 +28,7 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
 
     private readonly ConfigFilesPluginOptions options;
 
-    public ConfigFilesMetadataPlugin(ITranslationRegistry registry, ConfigFilesPluginOptions? options = null)
+    public ConfigFilesMetadataPlugin(ITranslationService registry, ConfigFilesPluginOptions? options = null)
     {
         this.options = options ?? ConfigFilesPluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
