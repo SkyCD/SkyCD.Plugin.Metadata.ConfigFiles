@@ -102,5 +102,5 @@ TOML entries show the rendered page image as their thumbnail.
 
 ## License
 
-MIT. Bundled third-party components are credited in
+Bundled third-party components are credited in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
