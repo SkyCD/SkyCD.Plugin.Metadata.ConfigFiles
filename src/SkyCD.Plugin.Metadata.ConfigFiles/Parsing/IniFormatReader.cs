@@ -20,7 +20,8 @@ internal sealed class IniFormatReader : IConfigFormatReader
             var parser = new IniDataParser();
             parser.Configuration.AllowDuplicateKeys = true;
             parser.Configuration.AllowDuplicateSections = true;
-            var data = parser.Parse(reader.ReadToEnd());
+            var text = reader.ReadToEnd();
+            var data = parser.Parse(text);
             cancellationToken.ThrowIfCancellationRequested();
             return new ConfigFilesFacts
             {
@@ -30,7 +31,8 @@ internal sealed class IniFormatReader : IConfigFormatReader
                 KeyCount = data.Global.Count + data.Sections.Sum(section => section.Keys.Count),
                 SectionCount = data.Sections.Count,
                 TopLevelKeys = data.Sections.Select(section => section.SectionName)
-                    .Concat(data.Global.Select(key => key.KeyName)).Take(options.MaxTopLevelNames).ToArray()
+                    .Concat(data.Global.Select(key => key.KeyName)).Take(options.MaxTopLevelNames).ToArray(),
+                Lines = LinePreviewBuilder.Build(text, options, cancellationToken, Classify)
             };
         }
         catch (ParsingException)
@@ -38,4 +40,9 @@ internal sealed class IniFormatReader : IConfigFormatReader
             return ConfigFilesDocumentReader.Invalid(Format, bytes.LongLength);
         }
     }
+
+    private static ConfigLineKind Classify(string line) =>
+        line[0] is ';' or '#' ? ConfigLineKind.Comment
+            : line[0] == '[' && line.Contains(']') ? ConfigLineKind.Section
+            : line.Contains('=') || line.Contains(':') ? ConfigLineKind.Key : ConfigLineKind.Rule;
 }
