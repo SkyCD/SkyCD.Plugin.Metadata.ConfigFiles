@@ -16,6 +16,7 @@ internal abstract class LineFormatReader : IConfigFormatReader
     {
         using var stream = new MemoryStream(bytes, writable: false);
         using var reader = new StreamReader(stream);
+        var page = new PageBuilder(options);
         var lineNumber = 0;
         var keys = 0;
         var comments = 0;
@@ -33,17 +34,21 @@ internal abstract class LineFormatReader : IConfigFormatReader
             }
 
             var kind = continuation ? ConfigLineKind.Continuation : Classify(line);
+            if (kind == ConfigLineKind.Invalid)
+            {
+                return ConfigFilesDocumentReader.Invalid(Format, bytes.LongLength, line: lineNumber);
+            }
+
             continuation = RecognizeContinuation
-                && kind is not (ConfigLineKind.Invalid or ConfigLineKind.Comment)
-                && EndsWithUnescapedBackslash(line);
+                && kind is not ConfigLineKind.Comment
+                && LinePreviewBuilder.EndsWithUnescapedBackslash(line);
+            LinePreviewBuilder.Add(page, kind, line);
             switch (kind)
             {
                 case ConfigLineKind.Section: sections++; break;
                 case ConfigLineKind.Key: keys++; break;
                 case ConfigLineKind.Comment: comments++; break;
                 case ConfigLineKind.Rule: rules++; break;
-                case ConfigLineKind.Invalid:
-                    return ConfigFilesDocumentReader.Invalid(Format, bytes.LongLength, line: lineNumber);
             }
         }
 
@@ -55,18 +60,8 @@ internal abstract class LineFormatReader : IConfigFormatReader
             KeyCount = keys,
             CommentCount = comments,
             SectionCount = sections,
-            RuleCount = rules
+            RuleCount = rules,
+            Lines = page.Lines
         };
-    }
-
-    private static bool EndsWithUnescapedBackslash(string line)
-    {
-        var index = line.Length;
-        while (index > 0 && line[index - 1] == '\\')
-        {
-            index--;
-        }
-
-        return (line.Length - index) % 2 != 0;
     }
 }

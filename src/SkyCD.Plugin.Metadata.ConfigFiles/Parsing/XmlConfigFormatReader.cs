@@ -44,19 +44,66 @@ internal class XmlConfigFormatReader : IConfigFormatReader
             }
 
             var keys = ReadKeys(root);
+            var page = new PageBuilder(options);
+            AddXmlPreview(page, root, string.Empty, cancellationToken);
             return new ConfigFilesFacts
             {
                 Format = Format,
                 Valid = true,
                 ByteLength = bytes.LongLength,
                 KeyCount = keys.Count(),
-                TopLevelKeys = keys.Take(options.MaxTopLevelNames).ToArray()
+                TopLevelKeys = keys.Take(options.MaxTopLevelNames).ToArray(),
+                Lines = page.Lines
             };
         }
         catch (XmlException exception)
         {
             return ConfigFilesDocumentReader.Invalid(Format, bytes.LongLength, "invalid",
                 exception.LineNumber, exception.LinePosition);
+        }
+    }
+
+    private static void AddXmlPreview(PageBuilder page, XElement element, string indent,
+        CancellationToken cancellationToken)
+    {
+        if (page.IsFull)
+        {
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (element.Name.LocalName == "key")
+        {
+            page.AddKeyLine(indent, element.Value.Trim(), null);
+            return;
+        }
+
+        page.AddKeyLine(indent, "<" + element.Name.LocalName + ">", null);
+        foreach (var attribute in element.Attributes())
+        {
+            page.AddKeyValue(indent + "  ", "@" + attribute.Name.LocalName, attribute.Value, null);
+        }
+
+        foreach (var node in element.Nodes())
+        {
+            if (page.IsFull)
+            {
+                return;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            switch (node)
+            {
+                case XElement child:
+                    AddXmlPreview(page, child, indent + "  ", cancellationToken);
+                    break;
+                case XComment comment:
+                    page.AddCommentLine(indent + "  ", comment.Value);
+                    break;
+                case XText text when !string.IsNullOrWhiteSpace(text.Value):
+                    page.AddValueLine(indent + "  ", text.Value.Trim(), null);
+                    break;
+            }
         }
     }
 }

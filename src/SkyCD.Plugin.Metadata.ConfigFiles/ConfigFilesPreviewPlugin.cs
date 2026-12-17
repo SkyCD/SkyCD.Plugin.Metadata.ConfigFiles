@@ -20,7 +20,7 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
     public string SourceId => ConfigFilesSchema.PreviewSchemaId;
     public string DisplayName => "Configuration Preview";
     public bool IsSupported(MetadataGatheringInput input) =>
-        ConfigFilesDocumentReader.Resolve(input, input.MimeType) is YamlFormatReader or TomlFormatReader;
+        ConfigFilesDocumentReader.Resolve(input, input.MimeType) is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -61,7 +61,7 @@ public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
         cancellationToken.ThrowIfCancellationRequested();
 
         var reader = ConfigFilesDocumentReader.Resolve(input, properties.TryGetValue(KnownPropertyKeys.MimeType, out var mimeType) ? mimeType as string : null);
-        if (reader is not (YamlFormatReader or TomlFormatReader))
+        if (reader is null)
         {
             return MetadataGatheringResult.Skip(SourceId);
         }

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using SkyCD.Plugin.Metadata.ConfigFiles.Export;
 using SkyCD.Plugin.Metadata.ConfigFiles.Exceptions;
 using SkyCD.Plugin.Metadata.ConfigFiles.Models;
 using SkyCD.SDK.Capabilities.Media;
@@ -246,6 +247,96 @@ public sealed class ConfigFilesPluginTests
         Assert.False(Bool(values, ConfigFilesSchema.Valid));
     }
 
+    [Theory]
+    [InlineData("single.yaml", "application/yaml", "# comment\nname: value")]
+    [InlineData("single.toml", "application/toml", "# comment\ntitle = \"demo\"")]
+    [InlineData("package.json", null, "{\"name\":\"value\",\"nested\":{\"enabled\":true}}")]
+    [InlineData("settings.jsonc", null, "// comment\n{\"name\":\"value\",\"items\":[1,2],/* block */}")]
+    [InlineData("WIN.INI", null, "; comment\n[section]\nname=value")]
+    [InlineData(".gitconfig", null, "# comment\n[user]\nname = value")]
+    [InlineData(".gitmodules", null, "[submodule \"one\"]\npath = value")]
+    [InlineData(".gitattributes", null, "# comment\n*.txt text")]
+    [InlineData(".gitignore", null, "# comment\nprivate-value")]
+    [InlineData(".editorconfig", null, "# comment\nroot = true\n[*.cs]\nindent_style = space")]
+    [InlineData("app.properties", null, "# comment\nname=value")]
+    [InlineData("app.desktop", null, "# comment\n[Desktop Entry]\nName=value")]
+    [InlineData("app.service", null, "# comment\n[Service]\nExecStart=value")]
+    [InlineData("autorun.inf", null, "; comment\n[autorun]\nopen=value")]
+    [InlineData(".npmrc", null, "# comment\nregistry=https://example.invalid")]
+    [InlineData(".ssh/config", "text/x-ssh-config", "# comment\nHost example.com\nUser value")]
+    [InlineData("fstab", "text/x-fstab", "# comment\n/dev/sda1 /mnt ext4 defaults 0 0")]
+    [InlineData("printcap", "text/x-bsd-capability", "# comment\nprinter:lp=/dev/lp:")]
+    [InlineData("rc.conf", "text/x-rc-conf", "# comment\nname=value")]
+    [InlineData("web.config", "application/x-skycd-xml-config", "<!-- comment --><configuration><setting name=\"value\"/></configuration>")]
+    [InlineData("Info.plist", null, "<?xml version=\"1.0\"?><plist><dict><key>Name</key><string>value</string></dict></plist>")]
+    public async Task Preview_RendersEveryRecognizedFormat(string name, string? contentType, string content)
+    {
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var result = await GatherAsync(new ConfigFilesPreviewPlugin(), name, contentType,
+            new ByteArrayMetadataStream(bytes), CancellationToken.None);
+
+        var png = Assert.IsType<byte[]>(result[KnownPropertyKeys.Thumbnail]);
+        Assert.True(png.Length > 8);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png.Take(4).ToArray());
+    }
+
+    [Theory]
+    [InlineData("broken.json", null, "{ /* unmatched */ \"key\": ")]
+    [InlineData("broken.jsonc", null, "{ // line\n \"key\": [1, }")]
+    [InlineData("broken.service", null, "not-a-service-entry")]
+    [InlineData("broken.ini", null, "[unterminated")]
+    [InlineData("broken.plist", null, "<plist><dict><key>Name</key>")]
+    [InlineData("empty.json", null, "")]
+    public async Task Preview_IsOmittedForInvalidOrEmptyInput(string name, string? contentType, string content)
+    {
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var result = await GatherAsync(new ConfigFilesPreviewPlugin(), name, contentType,
+            new ByteArrayMetadataStream(bytes), CancellationToken.None);
+
+        Assert.DoesNotContain(KnownPropertyKeys.Thumbnail, result.Keys);
+    }
+
+    [Theory]
+    [InlineData("package.json", null, "{\"name\":\"value\"}")]
+    [InlineData("WIN.INI", null, "[section]\nname=value")]
+    [InlineData("app.properties", null, "name=value")]
+    [InlineData("Info.plist", null, "<plist><dict><key>Name</key><string>value</string></dict></plist>")]
+    [InlineData(".gitignore", null, "private-value")]
+    public async Task Preview_IsOmittedWhenRendererIsUnavailable(string name, string? contentType, string content)
+    {
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var plugin = new ConfigFilesPreviewPlugin(ConfigFilesPluginOptions.Default, new UnavailableRenderer());
+        var result = await GatherAsync(plugin, name, contentType, new ByteArrayMetadataStream(bytes),
+            CancellationToken.None);
+
+        Assert.DoesNotContain(KnownPropertyKeys.Thumbnail, result.Keys);
+    }
+
+    [Fact]
+    public async Task Preview_RespectsRenderedBoundsAndRendererOptions()
+    {
+        var renderer = new RecordingRenderer();
+        var options = new ConfigFilesPluginOptions(maxThumbnailDimension: 17, maxRenderedCharacters: 24,
+            maxRenderedLines: 3);
+        var content = "{\"first\":1,\"second\":\"a long value\",\"third\":true}";
+        var result = await GatherAsync(new ConfigFilesPreviewPlugin(options, renderer), "package.json", null,
+            new ByteArrayMetadataStream(Encoding.UTF8.GetBytes(content)), CancellationToken.None);
+
+        Assert.True(result.ContainsKey(KnownPropertyKeys.Thumbnail));
+        Assert.Equal(17, renderer.MaxDimension);
+        Assert.InRange(renderer.Lines.Count, 1, 3);
+        Assert.True(renderer.Lines.Sum(line => line.Spans.Sum(span => span.Text.Length)) <= 24);
+    }
+
+    [Fact]
+    public async Task Preview_Cancellation_IsHonoured()
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new ConfigFilesPreviewPlugin(),
+            "package.json", null, new ByteArrayMetadataStream("{\"name\":\"value\"}"u8.ToArray()), source.Token));
+    }
+
     private static async Task<Dictionary<string, object>> ExtractAsync(
         string extension, string text)
     {
@@ -283,4 +374,18 @@ public sealed class ConfigFilesPluginTests
         }
     }
 
+    private sealed class RecordingRenderer : IConfigFilesThumbnailRenderer
+    {
+        public bool IsAvailable => true;
+        public IReadOnlyList<ConfigFilesPreviewLine> Lines { get; private set; } = [];
+        public int MaxDimension { get; private set; }
+
+        public Task<byte[]?> RenderAsync(IReadOnlyList<ConfigFilesPreviewLine> lines, int maxDimension,
+            CancellationToken cancellationToken)
+        {
+            Lines = lines;
+            MaxDimension = maxDimension;
+            return Task.FromResult<byte[]?>([0x89, 0x50, 0x4E, 0x47]);
+        }
+    }
 }

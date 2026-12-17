@@ -17,6 +17,8 @@ internal sealed class PageBuilder
 
     public IReadOnlyList<ConfigFilesPreviewLine> Lines => lines;
 
+    public bool IsFull => lines.Count >= options.MaxRenderedLines || characters >= options.MaxRenderedCharacters;
+
     public void AddComment(string indent, string? comment)
     {
         if (string.IsNullOrEmpty(comment))
@@ -39,7 +41,8 @@ internal sealed class PageBuilder
             return;
         }
 
-        if (!text.StartsWith('#'))
+        if (!text.StartsWith('#') && !text.StartsWith(';') && !text.StartsWith('!')
+            && !text.StartsWith("//", StringComparison.Ordinal) && !text.StartsWith("/*", StringComparison.Ordinal))
         {
             text = "# " + text;
         }
@@ -92,7 +95,8 @@ internal sealed class PageBuilder
         }
 
         var text = trailingComment.Trim();
-        if (!text.StartsWith('#'))
+        if (!text.StartsWith('#') && !text.StartsWith(';') && !text.StartsWith('!')
+            && !text.StartsWith("//", StringComparison.Ordinal) && !text.StartsWith("/*", StringComparison.Ordinal))
         {
             text = "# " + text;
         }
@@ -102,7 +106,7 @@ internal sealed class PageBuilder
 
     private void Add(ConfigFilesPreviewLine line)
     {
-        if (lines.Count >= options.MaxRenderedLines || characters >= options.MaxRenderedCharacters)
+        if (IsFull)
         {
             return;
         }

@@ -5,7 +5,7 @@ using SkyCD.Plugin.Metadata.ConfigFiles.Models;
 
 namespace SkyCD.Plugin.Metadata.ConfigFiles.Export;
 
-/// <summary>Renders the bounded leading structure of a YAML or TOML document to an encoded PNG thumbnail.</summary>
+/// <summary>Renders the bounded leading structure of a configuration document to an encoded PNG thumbnail.</summary>
 public interface IConfigFilesThumbnailRenderer
 {
     /// <summary>False when the host has no usable rasterizer, so no page image can be produced.</summary>

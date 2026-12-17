@@ -10,9 +10,9 @@ Programs keep their settings in plain-text configuration files in formats such a
 INI, YAML, TOML, and JSON. This plugin reads those files when SkyCD indexes them and
 publishes a summary of the file's structure to the Properties window: whether the file
 is well formed, how many keys, sections, and comments it contains, and the names of its
-top-level entries. YAML and TOML files also get a small rendered picture of the first
-page, which SkyCD shows as the file's thumbnail. Only structure is published, never the
-values inside the file, so secrets in a config file stay out of your catalog.
+top-level entries. Recognized configuration files also get a small rendered picture of
+the first page, which SkyCD shows as the file's thumbnail. Only structure is published,
+never the values inside the file, so secrets in a config file stay out of your catalog.
 
 ## What this plugin supports
 
@@ -46,10 +46,11 @@ the top of the file, separated by commas.
 
 ### Preview images
 
-Only YAML and TOML files get a preview. The plugin renders the leading page of the
-document, up to 200 lines and 6000 characters, as a PNG image up to 768 pixels wide,
-with keys drawn bold and comments italic. The image becomes the file's thumbnail in the
-catalog list. Files that are empty, invalid, or larger than the size limit get no image.
+Every recognized configuration format gets a preview. The plugin renders the leading
+page of the document, up to 200 lines and 6000 characters, as a PNG image up to 768
+pixels wide, with keys drawn bold and comments italic. The image becomes the file's
+thumbnail in the catalog list. Files that are empty, invalid, or larger than the size
+limit get no image.
 
 ### Not supported
 
@@ -82,8 +83,8 @@ catalog list. Files that are empty, invalid, or larger than the size limit get n
 
 The plugin works automatically during indexing. Add a folder that contains configuration
 files to a catalog, and after indexing select a file and open Properties
-(**Alt+Enter**) to see the `Format`, `Valid`, and structure properties above. YAML and
-TOML entries show the rendered page image as their thumbnail.
+(**Alt+Enter**) to see the `Format`, `Valid`, and structure properties above. Recognized
+entries show the rendered page image as their thumbnail.
 
 ## Contributing
 

@@ -25,7 +25,9 @@ internal sealed class JavaPropertiesFormatReader : IConfigFormatReader
                 Valid = true,
                 ByteLength = bytes.LongLength,
                 KeyCount = properties.Count,
-                TopLevelKeys = properties.Keys.Take(options.MaxTopLevelNames).ToArray()
+                TopLevelKeys = properties.Keys.Take(options.MaxTopLevelNames).ToArray(),
+                Lines = LinePreviewBuilder.Build(Encoding.Latin1.GetString(bytes), options, cancellationToken,
+                    Classify, recognizeContinuation: true)
             };
         }
         catch (ParseException)
@@ -33,4 +35,7 @@ internal sealed class JavaPropertiesFormatReader : IConfigFormatReader
             return ConfigFilesDocumentReader.Invalid(Format, bytes.LongLength);
         }
     }
+
+    private static ConfigLineKind Classify(string line) =>
+        line[0] is '#' or '!' ? ConfigLineKind.Comment : ConfigLineKind.Key;
 }
