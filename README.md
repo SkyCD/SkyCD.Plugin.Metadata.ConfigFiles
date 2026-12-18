@@ -103,5 +103,7 @@ entries show the rendered page image as their thumbnail.
 
 ## License
 
-Bundled third-party components are credited in
-[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [ini-parser-netstandard](third-party-licenses/ini-parser-netstandard) (MIT)
+- [Kajabity.Tools.Java](third-party-licenses/Kajabity.Tools.Java) (Apache-2.0)
