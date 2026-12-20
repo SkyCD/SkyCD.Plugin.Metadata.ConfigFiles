@@ -22,10 +22,6 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
     public bool IsSupported(MetadataGatheringInput input) =>
         ConfigFilesDocumentReader.Resolve(input, input.MimeType) is not null;
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     private readonly ConfigFilesPluginOptions options;
 
     public ConfigFilesMetadataPlugin(ITranslationService registry, ConfigFilesPluginOptions? options = null)
@@ -39,8 +35,8 @@ public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
     public int GatheringPriority => 0;
     public bool IsOptIn => false;
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var reader = ConfigFilesDocumentReader.Resolve(input, properties.TryGetValue(KnownPropertyKeys.MimeType, out var mimeType) ? mimeType as string : null);
