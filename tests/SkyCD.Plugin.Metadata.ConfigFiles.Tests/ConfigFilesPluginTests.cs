@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System.Collections.Generic;
 using System;
 using System.IO;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.ConfigFiles.Export;
 using SkyCD.Plugin.Metadata.ConfigFiles.Exceptions;
 using SkyCD.Plugin.Metadata.ConfigFiles.Models;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using Xunit;
 using SkyCD.Testing;
 using SkyCD.TestSupport;
@@ -181,8 +181,8 @@ public sealed class ConfigFilesPluginTests
             attribute => attribute.AttributeType == typeof(SkyCD.SDK.Attributes.PluginIdAttribute));
         Assert.Equal(assembly.GetName().Name, Assert.Single(id.ConstructorArguments).Value);
 
-        Assert.IsAssignableFrom<IMetadataGatherer>(new ConfigFilesMetadataPlugin(new RecordingTranslationService()));
-        Assert.IsAssignableFrom<IMetadataGatherer>(new ConfigFilesPreviewPlugin());
+        Assert.IsAssignableFrom<IMetadataGathererCapability>(new ConfigFilesMetadataPlugin(new RecordingTranslationService()));
+        Assert.IsAssignableFrom<IMetadataGathererCapability>(new ConfigFilesPreviewPlugin());
     }
 
 
@@ -360,7 +360,7 @@ public sealed class ConfigFilesPluginTests
     private static long Integer(Dictionary<string, object> values, string key) =>
         Convert.ToInt64(values[key]);
 
-    private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string name,
+    private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGathererCapability gatherer, string name,
         string? contentType, ByteArrayMetadataStream source, CancellationToken token)
     {
         using (source)

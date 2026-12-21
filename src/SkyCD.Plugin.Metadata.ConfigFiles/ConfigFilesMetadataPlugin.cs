@@ -1,11 +1,10 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.ConfigFiles.Models;
 using SkyCD.Plugin.Metadata.ConfigFiles.Parsing;
 
@@ -15,7 +14,7 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// Publishes the structure of a configuration document. Invalid input is <c>Valid = false</c> with an error
 /// code and position, and no invented tree.
 /// </summary>
-public sealed class ConfigFilesMetadataPlugin : IMetadataGatherer
+public sealed class ConfigFilesMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => ConfigFilesSchema.MetadataSchemaId;
     public string DisplayName => "Config Files Metadata";

@@ -1,8 +1,8 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.ConfigFiles.Models;
 
 namespace SkyCD.Plugin.Metadata.ConfigFiles.Parsing;
