@@ -1,9 +1,9 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.ConfigFiles.Exceptions;
 using SkyCD.Plugin.Metadata.ConfigFiles.Export;
 using SkyCD.Plugin.Metadata.ConfigFiles.Models;
@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.Metadata.ConfigFiles;
 /// Draws a structure-aware first page at index time. The priority sits above the text plugin's plain page so
 /// the list thumbnail uses this image. A missing rasterizer omits the artifact and leaves metadata intact.
 /// </summary>
-public sealed class ConfigFilesPreviewPlugin : IMetadataGatherer
+public sealed class ConfigFilesPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => ConfigFilesSchema.PreviewSchemaId;
     public string DisplayName => "Configuration Preview";
